@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>211 & 214 - BindShield</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: slim masthead, live scanner as the hero (source left, findings right), then the paper in short sections. */
+:root{
+  --bg:#EDF0F3; --surface:#F8FAFB; --ink:#14202B; --mute:#55646F; --line:#CDD5DC;
+  --accent:#0E6A73; --accent-ink:#FFFFFF;
+  --bad:#B3302A; --bad-bg:#F6E3E1; --ok:#2B7A4B; --ok-bg:#DFEFE5; --warn:#8A6410; --warn-bg:#F4EAD0;
+  --code-bg:#E4E9ED;
+  --display:'Bricolage Grotesque',system-ui,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0F171E; --surface:#16212A; --ink:#E4EBF0; --mute:#8FA0AD; --line:#2A3946; --accent:#4FB8C2; --accent-ink:#06191C;
+  --bad:#F07F77; --bad-bg:#3A1E1D; --ok:#6FCB93; --ok-bg:#173324; --warn:#E3B95C; --warn-bg:#3A2F14; --code-bg:#0B1218; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F171E; --surface:#16212A; --ink:#E4EBF0; --mute:#8FA0AD; --line:#2A3946; --accent:#4FB8C2; --accent-ink:#06191C;
+  --bad:#F07F77; --bad-bg:#3A1E1D; --ok:#6FCB93; --ok-bg:#173324; --warn:#E3B95C; --warn-bg:#3A2F14; --code-bg:#0B1218; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.6 var(--body);padding-block:0 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto;min-width:0}
+.who{min-width:0}
+.mast>div{min-width:0}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(28px,4.4vw,46px);font-weight:700;letter-spacing:-.02em}
+h2{font-size:clamp(22px,3vw,30px);font-weight:700;letter-spacing:-.01em}
+h3{font-size:17px;font-weight:600}
+p{margin:0}
+a{color:var(--accent)}
+code,.mono{font-family:var(--mono);font-size:.9em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mast{display:flex;gap:16px 32px;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;padding-block:36px 24px}
+.mast p{max-width:62ch;color:var(--mute);margin-top:10px}
+.who{font-size:13px;color:var(--mute);line-height:1.5;text-align:right}
+.who b{color:var(--ink);font-weight:600}
+.theme{font:500 13px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:6px 10px;cursor:pointer;margin-top:8px}
+
+/* scanner */
+.scanner{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,5fr);gap:16px;align-items:start}
+@media(max-width:900px){.scanner{grid-template-columns:minmax(0,1fr)}}
+.panel{overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:8px;min-width:0}
+.tabs{display:flex;border-bottom:1px solid var(--line);gap:0;align-items:center;flex-wrap:wrap}
+.tab{font:500 13px var(--mono);padding:10px 14px;border:0;background:none;color:var(--mute);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tabs .sp{flex:1}
+.link{font:500 13px var(--body);background:none;border:0;color:var(--accent);cursor:pointer;padding:10px 14px}
+textarea{display:block;width:100%;height:430px;resize:vertical;border:0;background:var(--code-bg);color:var(--ink);font:400 12.5px/1.55 var(--mono);padding:14px;tab-size:4;white-space:pre;overflow:auto;border-radius:0 0 8px 8px}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-top:1px solid var(--line)}
+.btn{font:600 14px var(--body);background:var(--accent);color:var(--accent-ink);border:0;border-radius:6px;padding:9px 18px;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.hint{font-size:13px;color:var(--mute)}
+.sum{display:flex;flex-wrap:wrap;gap:10px 28px;padding:16px 16px 12px;border-bottom:1px solid var(--line);align-items:baseline}
+.sum .n{font:700 34px/1 var(--display);font-variant-numeric:tabular-nums}
+.sum .l{font-size:13px;color:var(--mute);display:block;margin-top:2px}
+.sum .bad .n{color:var(--bad)} .sum .ok .n{color:var(--ok)} .sum .warn .n{color:var(--warn)}
+.res-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:12.5px;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+td.num,th.num{font-variant-numeric:tabular-nums}
+tr.row-bad td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
+tr.row-warn td:first-child{box-shadow:inset 3px 0 0 var(--warn)}
+.pill{display:inline-block;font:600 12px var(--body);padding:2px 9px;border-radius:99px;white-space:nowrap}
+.pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.warn{background:var(--warn-bg);color:var(--warn)}
+.conf{display:inline-flex;align-items:center;gap:8px}
+.conf i{display:block;width:52px;height:6px;background:var(--line);border-radius:3px;overflow:hidden;position:relative}
+.conf i b{position:absolute;inset:0 auto 0 0;background:var(--accent)}
+details{margin:0}
+summary{cursor:pointer;color:var(--accent);font-size:12.5px}
+pre{margin:6px 0 0;background:var(--code-bg);padding:10px;border-radius:6px;font:400 12px/1.5 var(--mono);overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.stages{padding:14px 16px;border-top:1px solid var(--line);display:grid;gap:12px}
+.stages h3{font-size:14px;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:400 12px var(--mono);background:var(--code-bg);border-radius:4px;padding:2px 7px}
+.err{padding:16px;color:var(--bad)}
+.note{font-size:12.5px;color:var(--mute);padding:10px 16px 14px;border-top:1px solid var(--line)}
+
+/* paper */
+section{padding-top:56px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 40px;margin-top:20px}
+@media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}}
+.cols p+p{margin-top:12px}
+.prose{max-width:68ch}
+.pipe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:22px;border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden}
+@media(max-width:800px){.pipe{grid-template-columns:minmax(0,1fr)}}
+.st{padding:16px;border-left:1px solid var(--line)}
+.st:first-child{border-left:0}
+@media(max-width:800px){.st{border-left:0;border-top:1px solid var(--line)}.st:first-child{border-top:0}}
+.st .k{font:500 12px var(--mono);color:var(--accent)}
+.st h3{margin:4px 0 6px}
+.st p{font-size:14px;color:var(--mute)}
+.lit td:first-child{font-weight:600;white-space:nowrap}
+.lit{margin-top:18px}
+.limits{margin:16px 0 0;padding-left:20px;max-width:72ch}
+.limits li+li{margin-top:8px}
+.refs{font-size:13px;color:var(--mute);margin-top:16px;padding-left:0;list-style:none;max-width:90ch}
+.refs li{margin-top:6px}
+footer{margin-top:56px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:16px}
+
+.modebar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}
+.btn2{font:600 14px var(--body);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 14px;cursor:pointer}
+.btn2:hover{border-color:var(--accent)}
+select.pick{font:500 13px var(--body);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 8px;max-width:100%}
+.badge{display:inline-block;font:500 12px var(--mono);padding:3px 8px;border-radius:4px;background:var(--code-bg);margin:10px 16px 0}
+.fileinp{display:none}
+.how{margin:0;padding-left:20px;max-width:75ch}
+.how li+li{margin-top:6px}
+</style></head><body>
+<div class="wrap">
+  <header class="mast">
+    <div>
+      <h1>BindShield</h1>
+      <p>Sem III Research Project</p>
+    </div>
+    <div class="who">
+      <b>A Proposed Framework for Detecting Mass Assignment Vulnerabilities in REST APIs</b><br>
+      Pranav Vaidya and Aditya Vishwakarma, MCA, TIMSCDR, Mumbai<br>
+      Guide: Melissa Fernandes
+      <div><button class="theme" id="theme" type="button">Switch theme</button></div>
+    </div>
+  </header>
+
+  <div class="scanner">
+    <div class="panel">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tab-models" aria-selected="true">models.py</button>
+        <button class="tab" role="tab" id="tab-app" aria-selected="false">app.py</button>
+        <span class="sp"></span>
+        <button class="link" id="upload" type="button">Upload file</button>
+        <input class="fileinp" id="file" type="file" accept=".py,text/x-python,text/plain">
+      </div>
+      <textarea id="src" spellcheck="false" aria-label="Source code" autocomplete="off"></textarea>
+      <div class="modebar">
+        <label class="hint" for="sample">Load</label>
+        <select class="pick" id="sample"><option value="">Choose a sample</option></select>
+        <button class="btn2" id="clear" type="button">Clear both files</button>
+      </div>
+      <div class="bar">
+        <button class="btn" id="scan" type="button">Scan my code</button>
+        <button class="btn2" id="demo" type="button">Scan demo API with real requests</button>
+      </div>
+      <div class="note" id="loaded">Showing the demo API source.</div>
+    </div>
+    <div class="panel" id="out" aria-live="polite"></div>
+  </div>
+
+  <!-- <section>
+    <h2>How to use it</h2>
+    <ol class="how">
+      <li>Put your SQLAlchemy models in the <code>models.py</code> tab and your Flask routes in the <code>app.py</code> tab. Typing, pasting and uploading all work.</li>
+      <li>Click <b>Scan my code</b>. The source is parsed on the server with Python's <code>ast</code> module. Your code is never run.</li>
+      <li>Confirmation on your code uses a simulated copy of the API built from your own handlers. For real HTTP requests, use <b>Scan demo API with real requests</b>, which starts the bundled demo API and attacks it.</li>
+    </ol>
+  </section> -->
+
+  <section>
+    <h2>The idea behind it</h2>
+    <div class="cols">
+      <div class="prose">
+        <p>Mass assignment happens when an API copies every field from a request body onto a database object. A client who adds <code>"role": "admin"</code> to a sign-up request gets admin rights. OWASP lists this under API3:2023, Broken Object Property Level Authorization.</p>
+        <p>Existing research tests this from outside, using the API's OpenAPI description. That cannot tell a field the developer protected from a field that is only hidden in the documentation. This framework reads the server's own source code instead.</p>
+      </div>
+      <div class="prose">
+        <p>It first learns which fields each model has, then checks how each write handler fills them. Handlers that spread the request body, or loop with <code>setattr</code>, protect nothing. Handlers that name their fields protect everything else.</p>
+        <p>Every suspicion is then tested: send a clean request, send one with the extra field, and read the record back. Only a field that was saved counts as confirmed.</p>
+      </div>
+    </div>
+    <div class="pipe" role="list">
+      <div class="st" role="listitem"><span class="k">Stage 1</span><h3>Read the models</h3><p>Python's <code>ast</code> module lists every <code>Column</code> on each SQLAlchemy model.</p></div>
+      <div class="st" role="listitem"><span class="k">Stage 2</span><h3>Classify handlers</h3><p>Each POST or PUT handler is marked unsafe (spread or <code>setattr</code> loop) or explicit, with the fields it names.</p></div>
+      <div class="st" role="listitem"><span class="k">Stage 3</span><h3>Score candidates</h3><p>Fields the handler does not protect get a confidence from 0.5 to 1.0. Sensitive names such as role or balance score higher.</p></div>
+      <div class="st" role="listitem"><span class="k">Stage 4</span><h3>Confirm</h3><p>Baseline request, request with the extra field, then a read-back to check the value was saved.</p></div>
+    </div>
+  </section>
+
+<!-- <section>
+    <h2>Where it sits in the research</h2>
+    <div class="res-wrap lit panel">
+      <table>
+        <thead><tr><th>Work</th><th>Approach</th><th>What it leaves open</th></tr></thead>
+        <tbody>
+          <tr><td>Corradini, Pasqua, Ceccato, ICSE 2023</td><td>Black-box testing guided by the OpenAPI file</td><td>Cannot see which fields the code actually protects</td></tr>
+          <tr><td>Mazidi, Corradini, Ghafari, EASE 2024 (LightMass)</td><td>Static mining of OpenAPI files</td><td>Cannot confirm a bug is exploitable</td></tr>
+          <tr><td>This framework</td><td>ORM and handler source analysis plus confirmation</td><td>Flask and SQLAlchemy only; tested on a small set of demo and sample apps</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section> -->
+
+  <!-- <section>
+    <h2>Limits you should know about</h2>
+    <ul class="limits">
+      <li>It needs the server's source code.</li>
+      <li>It reads code patterns, not logic. A handler that loops over <code>data.items()</code> but checks an allow-list inside the loop is still flagged, and a bulk <code>query.update(data)</code> is not recognised.</li>
+      <li>Sensitivity is judged by field name (role, admin, balance, verified, status, discount, permission), so a field like <code>plan</code> is missed on explicit handlers.</li>
+      <li>Fields the API never returns, such as <code>password_hash</code>, are flagged but cannot be confirmed by reading the record back.</li>
+      <li>Confirmation on your own code is simulated. Only the bundled demo API is attacked with real HTTP requests.</li>
+    </ul>
+  </section> -->
+  <footer>A Proposed Framework for Detecting Mass Assignment Vulnerabilities in REST APIs</footer>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  const files = { models: "", app: "" };
+  let cur = "models", samples = [];
+  const src = $("src");
+
+  function show(which){
+    files[cur] = src.value; cur = which; src.value = files[cur];
+    $("tab-models").setAttribute("aria-selected", which === "models");
+    $("tab-app").setAttribute("aria-selected", which === "app");
+  }
+  function setFiles(m, a, label){
+    files.models = m; files.app = a; src.value = files[cur];
+    $("loaded").textContent = label;
+  }
+  $("tab-models").onclick = () => show("models");
+  $("tab-app").onclick = () => show("app");
+  src.addEventListener("input", () => { files[cur] = src.value; $("loaded").textContent = "Showing your edited code."; $("sample").value = ""; });
+  $("clear").onclick = () => { setFiles("", "", "Both files are empty. Paste or upload code, then scan."); $("sample").value = ""; };
+  $("upload").onclick = () => $("file").click();
+  $("file").onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { files[cur] = String(r.result); src.value = files[cur]; $("loaded").textContent = "Uploaded " + f.name + " into " + (cur === "models" ? "models.py" : "app.py") + "."; };
+    r.readAsText(f); e.target.value = "";
+  };
+  $("sample").onchange = () => {
+    const s = samples[$("sample").value]; if (!s) return;
+    setFiles(s.models, s.app, "Loaded " + s.name + ". Click Scan my code.");
+  };
+  $("theme").onclick = () => {
+    const r = document.documentElement;
+    const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    r.dataset.theme = dark ? "light" : "dark";
+  };
+
+  function render(r){
+    const out = $("out"), s = r.summary;
+    const writes = r.routes.filter(x => x.methods.some(m => ["POST","PUT","PATCH"].includes(m)));
+    const modeTxt = r.mode === "real_http" ? "Confirmation: real HTTP requests to the demo API" : "Confirmation: simulated from your handlers";
+    let h = '<div class="badge">'+modeTxt+'</div><div class="sum"><div class="bad"><span class="n">'+s.confirmed+'</span><span class="l">confirmed exploitable</span></div>'
+          + '<div class="warn"><span class="n">'+s.unconfirmed+'</span><span class="l">not confirmable by read-back</span></div>'
+          + '<div><span class="n">'+s.candidates+'</span><span class="l">candidates from source</span></div></div>';
+    if (!s.candidates) h += '<div class="stages"><p><span class="pill ok">No findings</span> No unprotected fields found in '+writes.length+' write handler'+(writes.length===1?'':'s')+'. This means the detector found nothing, not that the code is proven safe.</p></div>';
+    else {
+      h += '<div class="res-wrap"><table><thead><tr><th>Field</th><th>Endpoint</th><th>Pattern</th><th class="num">Confidence</th><th>Result</th></tr></thead><tbody>';
+      for (const c of r.results) {
+        const hd = r.routes.find(x => x.handler === c.handler);
+        const pat = hd && hd.unsafe ? "spread or setattr" : "explicit, incomplete";
+        const pill = c.confirmed ? '<span class="pill bad">Exploitable</span>' : '<span class="pill warn">Unconfirmed</span>';
+        h += '<tr class="'+(c.confirmed?'row-bad':'row-warn')+'"><td class="mono">'+esc(c.model)+'.'+esc(c.field)+'</td>'
+           + '<td class="mono">'+esc(c.methods.join("/"))+' '+esc(c.route)+'</td><td>'+pat+'</td>'
+           + '<td class="num"><span class="conf"><i><b style="width:'+Math.round(c.confidence*100)+'%"></b></i>'+c.confidence.toFixed(2)+'</span></td>'
+           + '<td>'+pill+'<details><summary>Evidence</summary><pre>'+esc(JSON.stringify(c.evidence,null,2))+'</pre></details></td></tr>';
+      }
+      h += '</tbody></table></div>';
+    }
+    h += '<div class="stages"><div><h3>Models found</h3><div class="chips">'
+      + Object.entries(r.models).map(([m,f]) => '<span class="chip">'+esc(m)+' ('+f.length+' fields)</span>').join("") + '</div></div>'
+      + '<div><h3>Write handlers</h3><div class="res-wrap"><table><tbody>'
+      + writes.map(x => '<tr><td class="mono">'+esc(x.methods.join("/"))+' '+esc(x.route)+'</td><td>'+(x.unsafe?'<span class="pill bad">Unsafe</span>':'<span class="pill ok">Explicit</span>')+'</td><td class="mono">'+(x.unsafe?'no whitelist':esc((x.explicit_fields||[]).join(", ")||"names no fields"))+'</td></tr>').join("")
+      + '</tbody></table></div></div></div>';
+    out.innerHTML = h;
+  }
+  function fail(msg){ $("out").innerHTML = '<div class="err">'+esc(msg)+'</div>'; }
+  async function post(url, body, btn, label){
+    btn.disabled = true; const old = btn.textContent; btn.textContent = label;
+    try {
+      const resp = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body||{})});
+      const data = await resp.json();
+      if (!resp.ok) fail(data.error || "The scan failed."); else render(data);
+    } catch (e) { fail("Could not reach the server. Make sure server.py is still running in your terminal."); }
+    btn.disabled = false; btn.textContent = old;
+  }
+  $("scan").onclick = () => { files[cur] = src.value; post("/api/scan", {models: files.models, app: files.app}, $("scan"), "Scanning..."); };
+  $("demo").onclick = () => post("/api/scan-demo", {}, $("demo"), "Attacking demo API...");
+
+  async function boot(){
+    try {
+      const d = await (await fetch("/api/demo-source")).json();
+      setFiles(d.models, d.app, "Showing the demo API source (User and Order).");
+      samples = await (await fetch("/api/samples")).json();
+      const sel = $("sample");
+      samples.forEach((s,i) => { const o = document.createElement("option"); o.value = i; o.textContent = s.name; sel.appendChild(o); });
+      $("scan").click();
+    } catch (e) { fail("Could not load from the server. Open this page through server.py, not as a file."); }
+  }
+  boot();
+})();
+</script></body></html>
